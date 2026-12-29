@@ -42,23 +42,23 @@ void printBoard(const Board *board) {
 void setStartpos(Board *board) {
     memset(board, 0, sizeof(Board));
 
-    board->pieces[0][0] = 0x000000000000FF00ULL;
-    board->pieces[0][1] = 0x0000000000000042ULL;
-    board->pieces[0][2] = 0x0000000000000024ULL;
-    board->pieces[0][3] = 0x0000000000000081ULL;
-    board->pieces[0][4] = 0x0000000000000008ULL;
-    board->pieces[0][5] = 0x0000000000000010ULL;
+    board->pieces[0][0] = 0x000000000000FF00ULL;//White pawns
+    board->pieces[0][1] = 0x0000000000000042ULL;//White horses
+    board->pieces[0][2] = 0x0000000000000024ULL;//White bishops
+    board->pieces[0][3] = 0x0000000000000081ULL;//White rooks
+    board->pieces[0][4] = 0x0000000000000008ULL;//White queen
+    board->pieces[0][5] = 0x0000000000000010ULL;//White king
 
-    board->pieces[1][0] = 0x00FF000000000000ULL;
-    board->pieces[1][1] = 0x4200000000000000ULL;
-    board->pieces[1][2] = 0x2400000000000000ULL;
-    board->pieces[1][3] = 0x8100000000000000ULL;
-    board->pieces[1][4] = 0x0800000000000000ULL;
-    board->pieces[1][5] = 0x1000000000000000ULL;
+    board->pieces[1][0] = 0x00FF000000000000ULL;//Black paws
+    board->pieces[1][1] = 0x4200000000000000ULL;//Black horses
+    board->pieces[1][2] = 0x2400000000000000ULL;//Black bishops
+    board->pieces[1][3] = 0x8100000000000000ULL;//Black rooks
+    board->pieces[1][4] = 0x0800000000000000ULL;//Black queen
+    board->pieces[1][5] = 0x1000000000000000ULL;//Black king
 
-    board->allWhite = 0x000000000000FFFFULL;
-    board->allBlack = 0xFFFFFF0000000000ULL;
-    board->all      = 0xFFFF00000000FFFFULL;
+    board->allWhite = 0x000000000000FFFFULL;//All white pieces mask
+    board->allBlack = 0xFFFFFF0000000000ULL;//All black pieces mask
+    board->all      = 0xFFFF00000000FFFFULL;//All pieces mask
 
     board->isWhiteTurn = true;
     board->castleRights = 15;
@@ -153,7 +153,7 @@ void modifyBoard(Board *board, char *argument) {
 
     if (from_file < 0 || from_file > 7 || from_rank < 0 || from_rank > 7 ||
         to_file < 0   || to_file > 7   || to_rank < 0   || to_rank > 7) {
-        return;
+        return;// If we have bad input, it will be handled here
     }
 
     int from_square = from_rank * 8 + from_file;
@@ -167,7 +167,7 @@ void modifyBoard(Board *board, char *argument) {
 
     int moved_piece_type = -1;
 
-    // Ищем, какая фигура ходит
+    // Searching for the piece that did move
     for (int type = 0; type < 6; type++) {
         if (board->pieces[us][type] & from_mask) {
             board->pieces[us][type] &= ~from_mask;
@@ -178,29 +178,29 @@ void modifyBoard(Board *board, char *argument) {
 
     if (moved_piece_type == -1) return;
 
-    // Сохраняем текущее состояние enPassant перед тем, как его стереть
+    // Saving enPassant before erasing 
     int current_ep = board->enPassant;
     
-    // Сбрасываем enPassant по умолчанию для этого хода
+    // Erasing enPassant by default for this turn
     board->enPassant = -1;
 
-    // --- ОБРАБОТКА ХОДОВ ПЕШКАМИ (Двойной шаг и Взятие на проходе) ---
+    // Pawn moves
     if (moved_piece_type == 0) {
-        // 1. Детекция двойного шага пешки для установки нового enPassant
+        // Double-step detection
         if (to_square - from_square == 16) {
             board->enPassant = from_square + 8;
         } else if (from_square - to_square == 16) {
             board->enPassant = from_square - 8;
         }
 
-        // 2. Обработка взятия на проходе
+        // enPassant detection
         if (to_square == current_ep) {
             int victim_square = board->isWhiteTurn ? (to_square - 8) : (to_square + 8);
             board->pieces[them][0] &= ~(1ULL << victim_square); 
         }
     }
 
-    // Обычное тихое взятие (если на целевом поле кто-то стоял, стираем его)
+    // Take handler
     for (int type = 0; type < 6; type++) {
         if (board->pieces[them][type] & to_mask) {
             board->pieces[them][type] &= ~to_mask;
@@ -208,10 +208,10 @@ void modifyBoard(Board *board, char *argument) {
         }
     }
 
-    // Обработка превращения пешки (промоушен)
+    // Promotion handler
     if (len == 5 && moved_piece_type == 0) {
         char promo = argument[4];
-        int promo_type = 4; // По умолчанию ферзь
+        int promo_type = 4; // Queen by default
         
         if (promo == 'n' || promo == 'N') promo_type = 1;
         else if (promo == 'b' || promo == 'B') promo_type = 2;
@@ -222,7 +222,7 @@ void modifyBoard(Board *board, char *argument) {
         board->pieces[us][moved_piece_type] |= to_mask;
     }
 
-    // Обработка рокировок (двигаем ладью вслед за королем)
+    // Castling handlers
     if (moved_piece_type == 5) {
         if (from_square == 4 && to_square == 6) {
             board->pieces[0][3] &= ~(1ULL << 7); board->pieces[0][3] |= (1ULL << 5);
@@ -235,33 +235,33 @@ void modifyBoard(Board *board, char *argument) {
         }
     }
 
-    // --- ОБНОВЛЕНИЕ ПРАВ РОКИРОВКИ ЧЕРЕЗ IF ---
-    // Если походил белый король
+    // Changing the castling rights
+    // If white knight moved
     if (from_square == 4) {
-        board->castleRights &= ~1; // Сброс White King-side
-        board->castleRights &= ~2; // Сброс White Queen-side
+        board->castleRights &= ~1; // White King side
+        board->castleRights &= ~2; // White Queen side
     }
-    // Если походил черный король
+    // If black knight moved
     else if (from_square == 60) {
-        board->castleRights &= ~4; // Сброс Black King-side
-        board->castleRights &= ~8; // Сброс Black Queen-side
+        board->castleRights &= ~4; // Black King side
+        board->castleRights &= ~8; // Black Queen side
     }
 
-    // Если ладья походила или была взята на угловых полях
+    // If rook was taken before moving
     if (from_square == 0 || to_square == 0) {   // a1
-        board->castleRights &= ~2; // Сброс White Queen-side
+        board->castleRights &= ~2; // White Queen side
     }
     if (from_square == 7 || to_square == 7) {   // h1
-        board->castleRights &= ~1; // Сброс White King-side
+        board->castleRights &= ~1; // White King side
     }
     if (from_square == 56 || to_square == 56) { // a8
-        board->castleRights &= ~8; // Сброс Black Queen-side
+        board->castleRights &= ~8; // Black Queen side
     }
     if (from_square == 63 || to_square == 63) { // h8
-        board->castleRights &= ~4; // Сброс Black King-side
+        board->castleRights &= ~4; // Black King side
     }
 
-    // Пересчитываем общие маски занятых полей
+    // Recalculating the field's available squares
     board->allWhite = 0;
     board->allBlack = 0;
     for (int type = 0; type < 6; type++) {
@@ -270,7 +270,7 @@ void modifyBoard(Board *board, char *argument) {
     }
     board->all = board->allWhite | board->allBlack;
 
-    // Меняем очередь хода
+    // Changing the turn counter
     board->isWhiteTurn = !board->isWhiteTurn;
 }
 
@@ -278,7 +278,7 @@ uint64_t getAttackedSquares(const Board *board, int attacker_color) {
     uint64_t attacked = 0ULL;
     uint64_t occupied = board->all;
 
-    // --- 1. АТАКИ ПЕШЕК ---
+    // Pawns attacks
     uint64_t pawns = board->pieces[attacker_color][0]; // PAWN = 0
     if (attacker_color == 0) { // WHITE = 0
         attacked |= (pawns << 7) & LOCAL_NOT_H_FILE;
@@ -288,7 +288,7 @@ uint64_t getAttackedSquares(const Board *board, int attacker_color) {
         attacked |= (pawns >> 9) & LOCAL_NOT_H_FILE;
     }
 
-    // --- 2. АТАКИ КОНЕЙ ---
+    // Knights(horses) attacks
     uint64_t knights = board->pieces[attacker_color][1]; // KNIGHT = 1
     while (knights) {
         int sq = __builtin_ctzll(knights);
@@ -305,10 +305,10 @@ uint64_t getAttackedSquares(const Board *board, int attacker_color) {
         knight_attacks |= (knight_single >> 6)  & LOCAL_NOT_AB_FILE;
 
         attacked |= knight_attacks;
-        knights &= knights - 1; // Сброс младшего бита
+        knights &= knights - 1; 
     }
 
-    // --- 3. АТАКИ КОРОЛЯ ---
+    // King attacks
     uint64_t king = board->pieces[attacker_color][5]; // KING = 5
     if (king) {
         int sq = __builtin_ctzll(king);
@@ -327,7 +327,7 @@ uint64_t getAttackedSquares(const Board *board, int attacker_color) {
         attacked |= king_attacks;
     }
 
-    // --- 4. АТАКИ СЛОНОВ (И ФЕРЗЕЙ по диагоналям) ---
+    // Diagonal attacks
     uint64_t bishops = board->pieces[attacker_color][2] | board->pieces[attacker_color][4]; // BISHOP = 2, QUEEN = 4
     int diagonal_shifts[4] = {7, 9, -7, -9};
     uint64_t diagonal_masks[4] = {LOCAL_NOT_H_FILE, LOCAL_NOT_A_FILE, LOCAL_NOT_A_FILE, LOCAL_NOT_H_FILE};
@@ -341,14 +341,14 @@ uint64_t getAttackedSquares(const Board *board, int attacker_color) {
             uint64_t mask = diagonal_masks[i];
 
             while (1) {
-                // Вычисляем сдвиг луча
+                // Checking the beam
                 uint64_t next = (shift > 0) ? (slide << shift) : (slide >> -shift);
-                next &= mask; // Применяем маску края, чтобы луч не перепрыгнул край доски
+                next &= mask; // Checking is the square are on board
                 
-                if (!next) break; // Вышли за пределы доски
+                if (!next) break; // 
 
                 attacked |= next;
-                if (next & occupied) break; // Уперлись в препятствие (свою или чужую фигуру)
+                if (next & occupied) break; // Something in the way 
                 
                 slide = next;
             }
@@ -356,7 +356,7 @@ uint64_t getAttackedSquares(const Board *board, int attacker_color) {
         bishops &= bishops - 1;
     }
 
-    // --- 5. АТАКИ ЛАДЕЙ (И ФЕРЗЕЙ по горизонталям/вертикалям) ---
+    // Horisontal + vertical attacks
     uint64_t rooks = board->pieces[attacker_color][3] | board->pieces[attacker_color][4]; // ROOK = 3, QUEEN = 4
     int straight_shifts[4] = {1, 8, -1, -8};
     uint64_t straight_masks[4] = {LOCAL_NOT_A_FILE, ~0ULL, LOCAL_NOT_H_FILE, ~0ULL};

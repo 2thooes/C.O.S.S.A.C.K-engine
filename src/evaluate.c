@@ -1,6 +1,6 @@
 #include "evaluate.h"
 
-    static const int knightEval[64] = {
+    static const int knightEval[64] = { // Precalculated weights for knight
         -50,-40,-30,-30,-30,-30,-40,-50,
         -40,-20,  0,  0,  0,  0,-20,-40,
         -30,  0, 10, 15, 15, 10,  0,-30,
@@ -11,7 +11,7 @@
         -50,-40,-30,-30,-30,-30,-40,-50,
     };
 
-    static const int pawnEval[64] = {
+    static const int pawnEval[64] = { // Precalculated weights for pawns
         0,  0,  0,  0,  0,  0,  0,  0,
         50, 50, 50, 50, 50, 50, 50, 50,
         10, 10, 20, 30, 30, 20, 10, 10,
@@ -29,7 +29,7 @@ int evaluate(Board *board){
 
     int rawEval = 0;
 
-    // CalculatingMaterial
+    // Calculating material
     for (int i = 0; i < sizeof(evaluations) / sizeof(evaluations[0]); i++){
         rawEval += (__builtin_popcountll(board->pieces[0][i]) 
                   - __builtin_popcountll(board->pieces[1][i])) * evaluations[i];

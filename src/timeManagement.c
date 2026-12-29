@@ -17,9 +17,9 @@ void calculateTimeBudget(Board *board,int wtime,int btime,int winc,int binc,int 
         int myTime  = board->isWhiteTurn ? wtime : btime;
         int myInc   = board->isWhiteTurn ? winc  : binc;
         int movesLeft;
-        if (myTime > 300000){movesLeft = 40;}
-        else if (myTime > 120000){movesLeft = 30;}
-        else if (myTime > 60000){movesLeft = 25;}
+        if (myTime > 300000){movesLeft = 30;}
+        else if (myTime > 120000){movesLeft = 25;}
+        else if (myTime > 60000){movesLeft = 20;}
         else{
             if(movestogo > 0)
                 movesLeft = movestogo;

@@ -11,7 +11,7 @@
 #define INF (INT_MAX - 1)
 
 #define MAX_DEPTH 64
-char pvTable[MAX_DEPTH][MAX_DEPTH][6]; // [глубина_узла][индекс_хода_в_линии]
+char pvTable[MAX_DEPTH][MAX_DEPTH][6]; // [depth][index]
 int pvLength[MAX_DEPTH];
 
 long nodeCount = 0;
@@ -131,11 +131,9 @@ int findBest(Board *board, char moves[MAX_MOVES][MOVE_STR_LEN], int moveCount, i
         if (timeBudgetMs > 0 && elapsedBeforeDepth >= timeBudgetMs) {
             break;
         }
-        // Простая эвристика: если прошлая глубина заняла X мс, следующая обычно займёт ~X*5-8 (branching factor)
-        // Если даже пессимистичная оценка "не влезет" — не начинаем новую глубину
         if (timeBudgetMs > 0 && depth > 1) {
-            long estimatedNext = elapsedBeforeDepth * 6; // грубая оценка роста
-            if (estimatedNext > timeBudgetMs * 3) { // с запасом, чтобы не обрубать слишком рано
+            long estimatedNext = elapsedBeforeDepth * 6; 
+            if (estimatedNext > timeBudgetMs * 3) { 
                 break;
             }
         }

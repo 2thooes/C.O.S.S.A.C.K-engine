@@ -28,7 +28,7 @@ void coordsToMoveStr(int from, int to, char *str, bool is_promotion) {
     str[idx++] = '1' + to_rank;
     
     if (is_promotion) {
-        str[idx++] = 'q'; // По умолчанию превращаемся в ферзя
+        str[idx++] = 'q'; //Queen promotion by default
     }
     str[idx] = '\0';
 }
@@ -48,20 +48,20 @@ void whitePawns(const Board *board, MovesStr* moves){
     uint64_t empty_squares = ~board->all;
     uint64_t white_pawns = board->pieces[0][0];
 
-    // --- 1. Move 1 ---
+    //  Move 1 
     uint64_t single_pushes = (white_pawns << 8) & empty_squares;
 
-    // --- 2. Move 2 ---
+    // Move 2 
     uint64_t rank_4_mask = 0x00000000FF000000ULL; // Маска 4-й горизонтали
     uint64_t double_pushes = (single_pushes << 8) & empty_squares & rank_4_mask;
 
-    // --- 3. Move to right diagonal ---
+    // Move to right diagonal 
     uint64_t attacks_right = ((white_pawns & NOT_H_FILE) << 9) & board->allBlack;
 
-    // --- 4. Move to left diagonal ---
+    // Move to left diagonal 
     uint64_t attacks_left = ((white_pawns & NOT_A_FILE) << 7) & board->allBlack;
 
-    // --- 5. EN PASSANT ---
+    //  EN PASSANT ---
     if (board->enPassant != -1) {
         uint64_t ep_mask = 1ULL << board->enPassant;
 
@@ -77,10 +77,10 @@ void whitePawns(const Board *board, MovesStr* moves){
 
     uint64_t temp = single_pushes;
     while (temp) {
-        int to_square = __builtin_ctzll(temp); // Находим индекс установленного бита (0..63)
+        int to_square = __builtin_ctzll(temp); // Finding index of targen bit (0..63)
         int from_square = to_square - 8;
         
-        bool is_promo = (to_square >= 56); // Если дошли до 8-й горизонтали — это промоушен
+        bool is_promo = (to_square >= 56); // if > 56 => promotion
         if(isKingSafe(board,from_square,to_square,is_promo)){
             if(is_promo){
                 coordsToMoveStr(from_square, to_square, moves->bestMoves[moves->bestCount], is_promo);
@@ -158,20 +158,20 @@ void blackPawns(const Board *board, MovesStr* moves){
     uint64_t empty_squares = ~board->all;
     uint64_t black_pawns = board->pieces[1][0];
 
-    // --- 1. Move 1 ---
+    // Move 1 
     uint64_t single_pushes = (black_pawns >> 8) & empty_squares;
 
-    // --- 2. Move 2 ---
-    uint64_t rank_5_mask = 0x000000FF00000000ULL; // Маска 5-й горизонтали
+    // Move 2 
+    uint64_t rank_5_mask = 0x000000FF00000000ULL; 
     uint64_t double_pushes = (single_pushes >> 8) & empty_squares & rank_5_mask;
 
-    // --- 3. Move to right diagonal ---
+    // Move to right diagonal 
     uint64_t attacks_right = ((black_pawns & NOT_H_FILE) >> 7) & board->allWhite;
 
-    // --- 4. Move to left diagonal ---
+    // Move to left diagonal 
     uint64_t attacks_left = ((black_pawns & NOT_A_FILE) >> 9) & board->allWhite;
 
-    // --- 5. EN PASSANT ---
+    // EN PASSANT 
     if (board->enPassant != -1) {
         uint64_t ep_mask = 1ULL << board->enPassant;
 
@@ -385,8 +385,8 @@ void rookMoves(const Board *board, MovesStr* moves) {
     } dirs[4] = {
         {8, 0xFFFFFFFFFFFFFFFFULL, true},  // Up
         {8, 0xFFFFFFFFFFFFFFFFULL, false}, // Down
-        {1, NOT_H_FILE, true},            // Right
-        {1, NOT_A_FILE, false}            // Left
+        {1, NOT_H_FILE, true},             // Right
+        {1, NOT_A_FILE, false}             // Left
     };
 
     while (rooks) {
@@ -442,7 +442,7 @@ void queenMoves(const Board *board, MovesStr* moves) {
     if (!queens) return;
 
     Board temp_board = *board;
-    temp_board.pieces[us][4] = 0; // критично: убираем настоящего ферзя, чтобы не было призрака
+    temp_board.pieces[us][4] = 0; 
 
     temp_board.pieces[us][2] = queens;
     bishopMoves(&temp_board, moves);
